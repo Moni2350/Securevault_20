@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecureVault — Zero-Trust Encrypted File Vault</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 2L3 6v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V6l-9-4z"/>
+          <rect x="9" y="10" width="6" height="5" rx="1"/>
+          <path d="M10 10V8a2 2 0 1 1 4 0v2"/>
+        </svg>
+        <span class="brand-name">SecureVault</span>
+        <span class="badge badge-accent">Fernet AES-128</span>
+      </div>
+
+      <div id="user-nav" class="user-nav" hidden>
+        <span id="nav-username" class="nav-user"></span>
+        <button id="logout-btn" type="button" class="btn btn-ghost btn-sm">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Global live status banner -->
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- AUTH VIEW -->
+    <section id="auth-view" class="auth-section" aria-labelledby="auth-heading">
+      <div class="auth-hero">
+        <h1 id="auth-heading">End-to-End Encrypted Personal Vault</h1>
+        <p class="subtitle">
+          Protect your sensitive documents with per-user Fernet encryption, bcrypt password hashing,
+          TOTP two-factor authentication, and biometric face recognition.
+        </p>
+        <ul class="feature-list">
+          <li><strong>Fernet Encryption</strong> — Files encrypted at rest with unique wrapped keys</li>
+          <li><strong>TOTP 2FA + QR Code</strong> — Compatible with Google Authenticator &amp; Authy</li>
+          <li><strong>Face Recognition</strong> — Fast webcam or photo biometric sign-in</li>
+        </ul>
+      </div>
+
+      <div class="card auth-card">
+        <div class="tabs" role="tablist" aria-label="Authentication methods">
+          <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="panel-login" class="tab-btn active">Sign In</button>
+          <button type="button" role="tab" id="tab-face" aria-selected="false" aria-controls="panel-face" class="tab-btn">Face ID</button>
+          <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="panel-register" class="tab-btn">Create Account</button>
+        </div>
+
+        <!-- Password Login Panel -->
+        <div id="panel-login" role="tabpanel" aria-labelledby="tab-login">
+          <form id="login-form" class="form-stack" novalidate>
+            <div class="field">
+              <label for="login-identifier">Username or Email <span aria-hidden="true">*</span></label>
+              <input type="text" id="login-identifier" name="identifier" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+            </div>
+
+            <div class="field">
+              <label for="login-password">Password <span aria-hidden="true">*</span></label>
+              <div class="input-with-toggle">
+                <input type="password" id="login-password" name="password" autocomplete="current-password" required>
+                <button type="button" class="toggle-pw-btn" aria-pressed="false" aria-label="Show password" data-target="login-password">Show</button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Sign In to Vault</button>
+          </form>
+        </div>
+
+        <!-- Face Login Panel -->
+        <div id="panel-face" role="tabpanel" aria-labelledby="tab-face" hidden>
+          <form id="face-login-form" class="form-stack" novalidate>
+            <div class="field">
+              <label for="face-identifier">Username or Email <span aria-hidden="true">*</span></label>
+              <input type="text" id="face-identifier" name="identifier" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+            </div>
+
+            <div class="camera-box">
+              <video id="login-video" width="320" height="240" autoplay playsinline muted hidden></video>
+              <canvas id="login-canvas" width="320" height="240" hidden></canvas>
+              <img id="login-face-preview" alt="Captured face preview" width="320" height="240" hidden>
+              <div id="login-camera-placeholder" class="camera-placeholder">
+                <p>Start your camera or upload a clear face photo to sign in.</p>
+              </div>
+            </div>
+
+            <div class="camera-actions">
+              <button type="button" id="start-login-cam-btn" class="btn btn-secondary btn-sm">Start Camera</button>
+              <button type="button" id="capture-login-cam-btn" class="btn btn-secondary btn-sm" hidden>Capture Frame</button>
+              <label class="btn btn-ghost btn-sm file-btn">
+                Upload Photo
+                <input type="file" id="login-face-file" accept="image/jpeg,image/png,image/webp" class="visually-hidden">
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Verify Face &amp; Sign In</button>
+          </form>
+        </div>
+
+        <!-- Register Panel -->
+        <div id="panel-register" role="tabpanel" aria-labelledby="tab-register" hidden>
+          <form id="register-form" class="form-stack" novalidate>
+            <div class="field">
+              <label for="reg-username">Username <span aria-hidden="true">*</span></label>
+              <input type="text" id="reg-username" name="username" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" pattern="[a-zA-Z0-9_.\-]{3,32}" aria-describedby="reg-username-help" required>
+              <span id="reg-username-help" class="hint">3–32 characters: letters, numbers, _, ., -</span>
+            </div>
+
+            <div class="field">
+              <label for="reg-email">Email <span aria-hidden="true">*</span></label>
+              <input type="email" id="reg-email" name="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+            </div>
+
+            <div class="field">
+              <label for="reg-password">Password <span aria-hidden="true">*</span></label>
+              <div class="input-with-toggle">
+                <input type="password" id="reg-password" name="password" autocomplete="new-password" minlength="8" aria-describedby="reg-pw-help" required>
+                <button type="button" class="toggle-pw-btn" aria-pressed="false" aria-label="Show password" data-target="reg-password">Show</button>
+              </div>
+              <span id="reg-pw-help" class="hint">Minimum 8 characters. Hashed with bcrypt.</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Create Encrypted Vault</button>
+          </form>
+        </div>
+
+        <!-- OTP 2FA Challenge Panel (shown when MFA is required) -->
+        <div id="panel-otp-challenge" hidden>
+          <form id="otp-challenge-form" class="form-stack" novalidate>
+            <h2>Two-Factor Verification</h2>
+            <p class="hint">Enter the 6-digit code from your authenticator app.</p>
+            <div class="field">
+              <label for="otp-login-code">6-Digit Code <span aria-hidden="true">*</span></label>
+              <input type="text" id="otp-login-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="cancel-otp-btn" class="btn btn-ghost">Back</button>
+              <button type="submit" class="btn btn-primary">Verify &amp; Unlock</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="dashboard-view" class="dashboard-section" aria-labelledby="dash-heading" hidden>
+      <div class="dash-header">
+        <div>
+          <h1 id="dash-heading">Your Encrypted Vault</h1>
+          <p class="hint">All files are encrypted with your personal Fernet key before disk storage.</p>
+        </div>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="stats-grid">
+        <article class="card stat-card">
+          <span class="stat-label">Encrypted Files</span>
+          <strong id="stat-files" class="stat-value">0</strong>
+        </article>
+        <article class="card stat-card">
+          <span class="stat-label">Original Size</span>
+          <strong id="stat-size" class="stat-value">0 B</strong>
+        </article>
+        <article class="card stat-card">
+          <span class="stat-label">2FA Status</span>
+          <strong id="stat-2fa" class="stat-value badge-text">Disabled</strong>
+        </article>
+        <article class="card stat-card">
+          <span class="stat-label">Face ID Status</span>
+          <strong id="stat-face" class="stat-value badge-text">Not Enrolled</strong>
+        </article>
+      </div>
+
+      <div class="dash-grid">
+        <!-- File Upload & Vault List -->
+        <div class="vault-column">
+          <article class="card">
+            <h2>Encrypt &amp; Upload File</h2>
+            <form id="upload-form" class="upload-form">
+              <label for="vault-file-input" class="dropzone" id="dropzone">
+                <span class="dropzone-title">Choose a file or drag it here</span>
+                <span id="selected-file-name" class="hint">Max 25 MB. Encrypted with Fernet before saving.</span>
+              </label>
+              <input type="file" id="vault-file-input" name="file" class="visually-hidden" required>
+              <button type="submit" id="upload-submit-btn" class="btn btn-primary">Encrypt &amp; Upload</button>
+            </form>
+          </article>
+
+          <article class="card">
+            <div class="card-header-row">
+              <h2>Stored Files</h2>
+              <search>
+                <form id="file-search-form" role="search">
+                  <label for="file-search-input" class="visually-hidden">Filter files</label>
+                  <input type="search" id="file-search-input" placeholder="Filter files..." autocorrect="off" autocapitalize="none" spellcheck="false">
+                </form>
+              </search>
+            </div>
+
+            <div id="files-empty" class="empty-state" hidden>
+              <p>Your vault is empty. Upload a file above to encrypt and store it securely.</p>
+            </div>
+
+            <div class="table-wrap" id="files-table-wrap">
+              <table class="files-table">
+                <thead>
+                  <tr>
+                    <th>Filename</th>
+                    <th>Original Size</th>
+                    <th>SHA-256</th>
+                    <th>Uploaded</th>
+                    <th class="actions-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="files-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <!-- Security Settings Column -->
+        <aside class="security-column" aria-label="Security settings">
+          <article class="card">
+            <h2>Two-Factor Auth (OTP)</h2>
+            <p class="hint">Add an extra layer of security with a TOTP authenticator app and QR code.</p>
+            <div id="totp-status-box" class="security-status-box">
+              <span id="totp-badge" class="badge">Disabled</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="setup-totp-btn" class="btn btn-secondary btn-sm">Enable 2FA (QR)</button>
+              <button type="button" id="disable-totp-btn" class="btn btn-danger btn-sm" hidden>Disable 2FA</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2>Face Recognition</h2>
+            <p class="hint">Enroll your face using your webcam or a clear photo for biometric sign-in.</p>
+            <div id="face-status-box" class="security-status-box">
+              <span id="face-badge" class="badge">Not Enrolled</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="open-face-enroll-btn" class="btn btn-secondary btn-sm">Enroll Face</button>
+              <button type="button" id="remove-face-btn" class="btn btn-danger btn-sm" hidden>Remove Face</button>
+            </div>
+          </article>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>SecureVault &mdash; Flask + MySQL + Fernet Encryption + TOTP 2FA + OpenCV Face Auth</p>
+    </div>
+  </footer>
+
+  <!-- TOTP Setup Modal -->
+  <dialog id="totp-dialog" aria-labelledby="totp-dialog-title" closedby="any">
+    <h1 id="totp-dialog-title">Set Up Two-Factor Authentication</h1>
+    <p class="hint">Scan this QR code with Google Authenticator, Authy, or 1Password, then enter the 6-digit code.</p>
+    <div class="qr-container">
+      <img id="totp-qr-img" src="" alt="TOTP 2FA QR Code" width="220" height="220">
+      <div class="manual-key-box">
+        <span class="hint">Manual key:</span>
+        <code id="totp-manual-secret"></code>
+      </div>
+    </div>
+    <form id="totp-verify-form" class="form-stack">
+      <div class="field">
+        <label for="totp-setup-code">Verification Code <span aria-hidden="true">*</span></label>
+        <input type="text" id="totp-setup-code" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" autofocus required>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="close-totp-dialog" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-primary">Verify &amp; Enable</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Disable TOTP Modal -->
+  <dialog id="disable-totp-dialog" aria-labelledby="disable-totp-title" closedby="any">
+    <h1 id="disable-totp-title">Disable Two-Factor Authentication</h1>
+    <p class="hint">Enter your current password to disable 2FA on your account.</p>
+    <form id="disable-totp-form" class="form-stack">
+      <div class="field">
+        <label for="disable-totp-password">Current Password <span aria-hidden="true">*</span></label>
+        <input type="password" id="disable-totp-password" autocomplete="current-password" autofocus required>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="close-disable-totp-dialog" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-danger">Disable 2FA</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Face Enroll Modal -->
+  <dialog id="face-enroll-dialog" aria-labelledby="face-enroll-title" closedby="any">
+    <h1 id="face-enroll-title">Enroll Face Recognition</h1>
+    <p class="hint">Center your face in good lighting, capture a frame or upload a clear photo, then save.</p>
+    <div class="camera-box">
+      <video id="enroll-video" width="320" height="240" autoplay playsinline muted hidden></video>
+      <canvas id="enroll-canvas" width="320" height="240" hidden></canvas>
+      <img id="enroll-face-preview" alt="Enrolled face preview" width="320" height="240" hidden>
+      <div id="enroll-camera-placeholder" class="camera-placeholder">
+        <p>Click Start Camera or Upload Photo</p>
+      </div>
+    </div>
+    <div class="camera-actions">
+      <button type="button" id="start-enroll-cam-btn" class="btn btn-secondary btn-sm">Start Camera</button>
+      <button type="button" id="capture-enroll-cam-btn" class="btn btn-secondary btn-sm" hidden>Capture Frame</button>
+      <label class="btn btn-ghost btn-sm file-btn">
+        Upload Photo
+        <input type="file" id="enroll-face-file" accept="image/jpeg,image/png,image/webp" class="visually-hidden">
+      </label>
+    </div>
+    <div class="btn-row">
+      <button type="button" id="close-face-dialog" class="btn btn-ghost">Cancel</button>
+      <button type="button" id="save-face-btn" class="btn btn-primary" disabled>Save Face Profile</button>
+    </div>
+  </dialog>
+
+  <!-- Delete File Confirmation Modal -->
+  <dialog id="delete-dialog" aria-labelledby="delete-dialog-title" closedby="any">
+    <h1 id="delete-dialog-title">Delete Encrypted File?</h1>
+    <p id="delete-dialog-desc" class="hint">This action permanently deletes the encrypted file from your vault.</p>
+    <form method="dialog" class="btn-row">
+      <button value="cancel" class="btn btn-ghost" autofocus>Cancel</button>
+      <button value="delete" class="btn btn-danger">Delete Permanently</button>
+    </form>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
