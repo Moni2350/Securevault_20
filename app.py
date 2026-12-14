@@ -8,7 +8,7 @@ from routes.auth_routes import auth_bp
 from routes.security_routes import security_bp
 from routes.vault_routes import vault_bp
 
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+FRONTEND_DIR = Path(__file__).resolve().parent
 
 
 def create_app() -> Flask:
