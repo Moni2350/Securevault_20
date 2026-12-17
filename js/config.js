@@ -6,6 +6,6 @@
     window.location.hostname === "localhost";
 
   window.SECUREVAULT_CONFIG = {
-    API_BASE: isLocal ? "" : "https://securevault-2000.onrender.com",
+    API_BASE: isLocal ? "" : "https://securevault-2350.onrender.com",
   };
 })();
