@@ -5,5 +5,5 @@ window.SECUREVAULT_CONFIG = {
     window.location.hostname === "127.0.0.1" ||
     window.location.hostname === "localhost"
       ? window.location.origin
-      : "https://your-securevault-backend.onrender.com",
+      : "https://securevault-2000.onrender.com",
 };
